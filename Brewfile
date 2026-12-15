@@ -269,11 +269,13 @@ if OS.mac?
   # home (personal, always macOS)
   if is_home
     brew "ansible"
+    brew "ollama"
     brew "spicetify-cli"
 
     cask "1password"
     cask "1password-cli"
     cask "bambu-connect"
+    cask "chia"
     cask "discord"
     cask "freecad"
     cask "jlcone"  # JLCPCB ordering client
@@ -287,6 +289,7 @@ if OS.mac?
     cask "orcaslicer"
     cask "raspberry-pi-imager"
     cask "signal"
+    cask "solidcraft"
     cask "steam"
     cask "syncthing-app"
     cask "tailscale-app"
