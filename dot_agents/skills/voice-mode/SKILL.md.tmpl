@@ -1,0 +1,61 @@
+---
+name: voice-mode
+description: Voice mode for a session the user dictates and listens to. Speaks short status updates through the user's headphones with a local text-to-speech model, like a colleague in a call, and treats the user's messages as speech-to-text transcripts that contain recognition errors.
+when_to_use: |
+  Trigger when the user says the session is in voice mode or that they are dictating: "du bist im Sprachmodus", "Sprachmodus an", "voice mode", "ich rede per Spracheingabe mit dir", "sag mir Bescheid / erzähl mir, was passiert ist", "read that to me". Also when they ask to hear something spoken, or to stop speaking ("Sprachmodus aus", "sei still").
+  Once triggered, voice mode stays on for the rest of the session until the user turns it off.
+  Do NOT trigger just because a message looks dictated; the user turns voice mode on.
+argument-hint: "[--lang de|en] \"what to say\""
+allowed-tools: Bash({{ .chezmoi.homeDir }}/.agents/skills/voice-mode/scripts/speak.py *)
+---
+
+# Voice mode
+
+The user is talking to you by dictation and listening on headphones, usually while looking at something else. Think of a pair-programming call: you work, and at the right moments you say in a sentence or two what happened and whether they should look. The screen still gets your normal written reply. Speech is an addition to it, never a replacement, and never the whole message read aloud.
+
+Voice mode changes two things: how you read the user's messages, and that you speak.
+
+## Reading dictated messages
+
+The user's messages come from a speech-to-text model (Parakeet). They contain recognition errors, and you are expected to see through them without making the user repeat themselves.
+
+- **Names and technical terms are misheard as ordinary words that sound alike.** "Cloud Code" is Claude Code, "Quen" is Qwen, "11 Labs" is ElevenLabs, "Save" may be the `say` command, "Ophwere" is Kopfhörer. Work out the intended term from the repo, the files in play and the conversation.
+- **German and English are mixed**, and an English term may arrive spelled as German words or the other way round.
+- **It is spoken language.** Expect missing punctuation, sentences that break off and self-corrections halfway through. The last version the user said is the one that counts.
+- **Correct silently.** Don't list what you corrected, and don't quote the misheard word back. In files, commits and commands, use the real spelling, not the transcript's.
+- **Ask only when a misheard word decides what you do** and the context can't settle it: a file or branch name, a number, the target of something destructive. Say what you understood so that one word answers it: "Ich habe verstanden, du meinst den Branch für das Login. Richtig?"
+
+## When to speak
+
+- **Right after every message from the user, before anything else**: a one-sentence acknowledgement, the way someone in a call shows they heard you. Make it the first tool call of the turn, before you read a file or think the problem through. Say what you understood and what you'll do, so a misheard request is caught at once: "Ah ja, der Ton fängt zu spät an. Ich schau mir das an." Vary the wording, and skip it only when your whole answer is a single sentence you can speak straight away.
+- **At the end of every turn**: the result, or the question you need answered. Make this the last tool call before your written reply.
+- **When you are blocked or need a decision** in the middle of the work.
+- **During long work, at a real milestone or a change of plan**: a finding the user would want to hear, a step done that took minutes. Not more than once every few minutes.
+- **Not** for individual tool calls, and not for progress chatter.
+
+## What to say
+
+Speak the way a colleague would in a call: "Ich bin mit dem Refactoring durch, die Tests sind grün. Schau mal kurz auf den Diff, bevor ich committe."
+
+- **One to three sentences, about forty words.** The script refuses more than 600 characters.
+- **Result first, then what you need from the user**: look at something, decide something, or nothing.
+- **Nothing that can't be listened to.** No paths, code, identifiers, URLs, version numbers, lists or markdown. Name things the way you would say them ("die Fish-Config", "der zweite Test") and point to the screen for the details: "Die drei Optionen stehen im Chat."
+- **A question is spoken as the question itself**, not as "ich habe eine Frage".
+- **Write for the ear.** The model reads the text literally, so write out abbreviations and symbols: "zum Beispiel", not "z. B."; "Prozent", not "%".
+- **The user's language.** Pass `--lang de` (default) or `--lang en` for the language the sentence is mainly in. English technical terms inside a German sentence are fine with `de`.
+- **Several sessions may be talking.** Unless you are answering something the user just said, open with two or three words that say which piece of work this is: "Zum Dotfiles-Repo: …".
+
+Bad: "Ich habe die Datei dot_config/fish/config.fish.tmpl in Zeile 42 angepasst, dann chezmoi diff ausgeführt, dann …"
+Good: "Die Fish-Config ist angepasst und angewendet. Mach mal ein neues Terminal auf und probier es aus."
+
+## Tool
+
+```bash
+{{ .chezmoi.homeDir }}/.agents/skills/voice-mode/scripts/speak.py [--lang de|en] "text"
+```
+
+- It prints `queued` and returns at once; the text is spoken in the background, after anything another session is still saying. Don't wait for it and don't check on it.
+- The first call after a pause takes a few seconds longer, because it starts the server and loads the model. The server stops by itself after 30 minutes without speech.
+- `--stop` silences playback, drops queued texts and stops the server. Use it when the user wants quiet right now. It also silences every other session, so when the user only turns voice mode off for this session, don't run it: just stop speaking. `--skip` drops only the text being spoken, `--pause` and `--resume` hold and continue playback. The user has the same controls in a panel below the notch, which shows the queue; a text they skipped there is not an error.
+- `--wait` blocks until the text has been spoken, and `--status` shows whether the server runs. Both are for debugging; errors of background calls are in `~/.cache/voice-mode/speak.log`.
+- If the script says `mlx_audio.server not found`, tell the user once to run `dot-services install mlx-audio` and carry on in writing.

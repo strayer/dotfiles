@@ -13,6 +13,8 @@ services:
       - sketchybar-network-watcher
       - rift-log-rotate
       - ssh-agent-multiplexer
+      - mlx-audio
+      - voice-queue
     yobuko:
       - display-refresh-fixer
       - sketchybar-network-watcher

@@ -21,7 +21,7 @@
 # something it runs changed. Everything else is left alone. --force rebuilds
 # and restarts regardless.
 #
-# A component of the host list whose prerequisite is missing (Homebrew tools before
+# A component of the host list whose prerequisite is missing (uv before
 # `brew bundle`, no Tailscale, …) is skipped with a warning; one that was
 # named on the command line fails instead.
 #
@@ -54,7 +54,7 @@
 
 set -euo pipefail
 
-COMPONENTS="display-refresh-fixer display-profile-fixer clipboard-image-fixer sketchybar-network-watcher sketchybar-tailscale-watch rift-log-rotate ssh-agent-multiplexer"
+COMPONENTS="display-refresh-fixer display-profile-fixer clipboard-image-fixer sketchybar-network-watcher sketchybar-tailscale-watch rift-log-rotate ssh-agent-multiplexer mlx-audio voice-queue"
 
 BIN="$HOME/.bin"
 AGENTS_DIR="$HOME/Library/LaunchAgents"
@@ -684,6 +684,118 @@ PLIST
 }
 
 ssh_agent_multiplexer_uninstall() { rm -f "$HOME/.ssh/ssh-agent-multiplexer.sock"; }
+
+# ---------------------------------------------------------------------------
+# mlx-audio (https://github.com/Blaizzy/mlx-audio)
+# Local text-to-speech for the voice-mode agent skill, as a pinned uv tool.
+# No daemon: the skill's speak.py starts `mlx_audio.server` on demand and
+# stops it when idle. speak.py also names the model, which the server
+# downloads from Hugging Face on first use. mistral-common is what the
+# Voxtral TTS tokenizer needs.
+# ---------------------------------------------------------------------------
+
+MLX_AUDIO_SPEC="mlx-audio[server]==0.6.9"
+MLX_AUDIO_WITH="mistral-common[audio]"
+MLX_AUDIO_SPEAK="$HOME/.agents/skills/voice-mode/scripts/speak.py"
+
+mlx_audio_desc() { echo "local text-to-speech for the voice-mode skill (server started by its speak.py)"; }
+mlx_audio_artifact() { echo "$HOME/.local/bin/mlx_audio.server"; }
+mlx_audio_build_id() { printf '%s\nwith %s\n' "$MLX_AUDIO_SPEC" "$MLX_AUDIO_WITH"; }
+
+mlx_audio_missing() {
+  if [ "$(uname -m)" != arm64 ]; then
+    echo "MLX needs Apple Silicon"
+  elif ! command -v uv >/dev/null 2>&1; then
+    echo "uv not found"
+  fi
+}
+
+# Stops a running server so the next text is spoken by the new build.
+mlx_audio_stop() {
+  if [ -x "$MLX_AUDIO_SPEAK" ]; then "$MLX_AUDIO_SPEAK" --stop >/dev/null 2>&1 || true; fi
+}
+
+mlx_audio_build() {
+  log "mlx-audio: installing $MLX_AUDIO_SPEC as a uv tool"
+  uv tool install --quiet --force --prerelease=allow --python 3.12 \
+    --with "$MLX_AUDIO_WITH" "$MLX_AUDIO_SPEC"
+  mlx_audio_stop
+}
+
+mlx_audio_uninstall() {
+  mlx_audio_stop
+  uv tool uninstall --quiet mlx-audio 2>/dev/null || true
+  rm -rf "$HOME/.cache/voice-mode"
+}
+
+# ---------------------------------------------------------------------------
+# voice-queue
+# Floating panel below the notch for the voice-mode skill: shows the text
+# being spoken and the ones waiting, with pause, skip and clear. It only
+# reads and changes the queue files speak.py keeps in ~/.cache/voice-mode.
+# ---------------------------------------------------------------------------
+
+voice_queue_desc() { echo "panel below the notch with the voice-mode speech queue"; }
+voice_queue_frameworks() { echo "AppKit SwiftUI"; }
+voice_queue_label() { echo "earth.gru.voice-queue"; }
+
+voice_queue_info_plist() {
+  cat <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>earth.gru.voice-queue</string>
+    <key>CFBundleName</key>
+    <string>Voice Queue</string>
+    <key>CFBundleDisplayName</key>
+    <string>Voice Queue</string>
+    <key>CFBundleExecutable</key>
+    <string>voice-queue</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSUIElement</key>
+    <true/>
+</dict>
+</plist>
+PLIST
+}
+
+# Not daemon_plist: that one runs its program as a Background process, which
+# macOS throttles, and this one draws a panel the user clicks on.
+voice_queue_plist() {
+  cat <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>earth.gru.voice-queue</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>${BIN}/voice-queue.app/Contents/MacOS/voice-queue</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ProcessType</key>
+    <string>Interactive</string>
+    <key>LimitLoadToSessionType</key>
+    <string>Aqua</string>
+    <key>StandardOutPath</key>
+    <string>${LOGS_DIR}/voice-queue.log</string>
+    <key>StandardErrorPath</key>
+    <string>${LOGS_DIR}/voice-queue.log</string>
+</dict>
+</plist>
+PLIST
+}
 
 # ---------------------------------------------------------------------------
 # Commands

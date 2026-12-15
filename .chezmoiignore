@@ -25,6 +25,14 @@ Library/Preferences/pnpm/config.yaml
 .bin/sketchybar-network-watcher.swift
 {{- end }}
 
+{{ $services := get .services.hosts .chezmoi.hostname | default list -}}
+{{ if or (ne .chezmoi.os "darwin") (not (has "voice-queue" $services)) -}}
+.bin/voice-queue.swift
+{{- end }}
+{{ if or (ne .chezmoi.os "darwin") (not (has "mlx-audio" $services)) -}}
+.agents/skills/voice-mode
+{{- end }}
+
 {{ if not (get . "headless") -}}
 {{/* per-user ssh-agent only on headless Linux boxes */ -}}
 .config/systemd/user/ssh-agent.service
