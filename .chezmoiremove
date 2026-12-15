@@ -9,6 +9,7 @@
 .config/kitty
 .config/wezterm
 .config/omniwm
+.config/sketchybar/items/omniwm.lua
 .aria2
 .aider.conf.yml
 .bin/compile-display-profile-fixer
