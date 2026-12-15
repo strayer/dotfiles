@@ -18,14 +18,12 @@
       "dot_bin/executable_make-app-icon"
       "dot_bin/sketchybar-network-watcher.swift"
       "dot_bin/executable_sketchybar-tailscale-watch"
-      "dot_bin/private_src/rift-pip-window-option.patch"
       "dot_config/ssh-agent-multiplexer/config.toml" }}
 # {{ . }} {{ include . | sha256sum }}
 {{- end }}
 # Prerequisites that may only appear after `brew bundle` on a fresh machine.
 # dot-services skips a component whose prerequisite is missing; hashing their
 # presence makes chezmoi run this again once they are installed.
-# cargo: {{ if lookPath "cargo" }}present{{ else }}missing{{ end }}
 {{- range list
       "/Applications/Tailscale.app/Contents/MacOS/tailscale"
       "/usr/local/bin/tailscale"

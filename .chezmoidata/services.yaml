@@ -12,7 +12,6 @@ services:
       - clipboard-image-fixer
       - sketchybar-network-watcher
       - rift-log-rotate
-      - rift-pip
       - ssh-agent-multiplexer
     yobuko:
       - display-refresh-fixer

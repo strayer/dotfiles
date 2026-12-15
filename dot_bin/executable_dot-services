@@ -21,7 +21,7 @@
 # something it runs changed. Everything else is left alone. --force rebuilds
 # and restarts regardless.
 #
-# A component of the host list whose prerequisite is missing (cargo before
+# A component of the host list whose prerequisite is missing (Homebrew tools before
 # `brew bundle`, no Tailscale, …) is skipped with a warning; one that was
 # named on the command line fails instead.
 #
@@ -54,7 +54,7 @@
 
 set -euo pipefail
 
-COMPONENTS="display-refresh-fixer display-profile-fixer clipboard-image-fixer sketchybar-network-watcher sketchybar-tailscale-watch rift-log-rotate rift-pip ssh-agent-multiplexer"
+COMPONENTS="display-refresh-fixer display-profile-fixer clipboard-image-fixer sketchybar-network-watcher sketchybar-tailscale-watch rift-log-rotate ssh-agent-multiplexer"
 
 BIN="$HOME/.bin"
 AGENTS_DIR="$HOME/Library/LaunchAgents"
@@ -609,53 +609,6 @@ PLIST
 }
 
 rift_log_rotate_uninstall() { rm -rf "$HOME/.cache/rift-log-rotate"; }
-
-# ---------------------------------------------------------------------------
-# rift-pip (https://github.com/acsandmann/rift-pip)
-# Rift plugin that mirrors a window into a floating picture-in-picture window,
-# built with the local `--window <id>` patch. No daemon: ~/.bin/rift-pip-auto
-# starts it on demand.
-# ---------------------------------------------------------------------------
-
-RIFT_PIP_REPO="https://github.com/acsandmann/rift-pip"
-RIFT_PIP_REV="06e15a62428dd142750185af3060df897855fc0a" # upstream commit the patch was written against
-RIFT_PIP_PATCH="$BIN/src/rift-pip-window-option.patch"
-
-rift_pip_desc() { echo "picture-in-picture for hidden Teams calls (started by rift-pip-auto)"; }
-rift_pip_artifact() { echo "$HOME/.cargo/bin/rift-pip"; }
-rift_pip_build_id() { printf 'rev %s\npatch %s\n' "$RIFT_PIP_REV" "$(sha_file "$RIFT_PIP_PATCH")"; }
-
-rift_pip_missing() {
-  local cmd
-  for cmd in git cargo; do
-    if ! command -v "$cmd" >/dev/null 2>&1; then
-      echo "$cmd not found"
-      return 0
-    fi
-  done
-  [ -f "$RIFT_PIP_PATCH" ] || echo "$RIFT_PIP_PATCH not found (run chezmoi apply first)"
-}
-
-rift_pip_build() {
-  local temp_dir
-  temp_dir=$(mktemp -d)
-  # shellcheck disable=SC2064  # expand now: temp_dir is local
-  trap "rm -rf '$temp_dir'" EXIT
-  log "rift-pip: cloning at ${RIFT_PIP_REV:0:7}"
-  git clone --quiet "$RIFT_PIP_REPO" "$temp_dir/rift-pip"
-  git -C "$temp_dir/rift-pip" checkout --quiet "$RIFT_PIP_REV"
-  git -C "$temp_dir/rift-pip" apply "$RIFT_PIP_PATCH"
-  log "rift-pip: building (this takes a minute)"
-  cargo install --quiet --locked --path "$temp_dir/rift-pip" --root "$HOME/.cargo"
-  rm -rf "$temp_dir"
-  trap - EXIT
-  # let rift-pip-auto log again if it goes missing
-  rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/rift-pip/rift-pip-missing"
-  log "rift-pip: needs Screen Recording permission for the app that launches it (rift, or"
-  log "  your terminal when run by hand): System Settings > Privacy & Security > Screen &"
-  log "  System Audio Recording. A PiP that fails to start is not retried until the call's"
-  log "  workspace has been visible again; see ~/.cache/rift-pip/rift-pip.log."
-}
 
 # ---------------------------------------------------------------------------
 # ssh-agent-multiplexer (https://github.com/everpeace/ssh-agent-multiplexer)
