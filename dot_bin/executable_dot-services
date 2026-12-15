@@ -571,7 +571,7 @@ PLIST
 
 RIFT_LOG_ROTATE_INTERVAL=300
 
-rift_log_rotate_desc() { echo "rotates rift's logs and keeps its plist on RUST_LOG=debug"; }
+rift_log_rotate_desc() { echo "rotates rift's logs every 5 minutes at 20 MiB, keeping 10 archives per log"; }
 rift_log_rotate_label() { echo "com.grunewaldt.rift-log-rotate"; }
 
 rift_log_rotate_missing() {

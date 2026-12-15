@@ -2,8 +2,7 @@
 """Snapshot rift's debug log for bug reports.
 
 rift runs as the LaunchAgent git.acsandmann.rift and writes its log to
-/tmp/rift_$USER.{err,out}.log. Debug level comes from RUST_LOG=debug in the
-agent's plist, which rift-log-rotate.sh keeps patched in (see that script).
+/tmp/rift_$USER.{err,out}.log. Rift controls its own log level.
 
 Typical use: `rift-debug-log clear`, reproduce the problem, then
 `rift-debug-log full` (or skip the clear and use `rift-debug-log last 5`).
@@ -227,16 +226,11 @@ def effective_rust_log():
 
 
 def report_debug_logging():
-    """Print the log level line; True if debug logging is active."""
     level = effective_rust_log()
-    if level and "debug" in level:
-        ui.ok("Debug logging active", f"RUST_LOG={level}")
-        return True
-    ui.fail("Debug logging is NOT active",
-            f"RUST_LOG={level or 'unset, or rift is not running'}")
-    print(f"   {ui.style('fix:', DIM)} rift-log-rotate.sh rotate && "
-          f"rift-log-rotate.sh reload  {ui.style('(restarts rift)', DIM)}")
-    return False
+    if level:
+        ui.ok("Rift log filter", f"RUST_LOG={level}")
+    else:
+        ui.warn("RUST_LOG unset or Rift is not running")
 
 
 def read_text(path):
@@ -444,19 +438,17 @@ def cmd_clear(_args):
             with open(path, "r+b") as f:
                 f.truncate(0)
     ui.ok("Cleared log", f"{LOG_ERR} + {LOG_OUT.name}")
-    ok = report_debug_logging()
-    if ok:
-        ui.panel("Ready", [
-            ("Now", "reproduce the problem"),
-            ("Then", ui.style("rift-debug-log full", BOLD)
-             + ui.style("   (add -a to anonymize)", DIM)),
-        ], GREEN)
-    sys.exit(0 if ok else 1)
+    report_debug_logging()
+    ui.panel("Ready", [
+        ("Now", "reproduce the problem"),
+        ("Then", ui.style("rift-debug-log full", BOLD)
+         + ui.style("   (add -a to anonymize)", DIM)),
+    ], GREEN)
 
 
 def cmd_status(_args):
     ui.header("status")
-    ok = report_debug_logging()
+    report_debug_logging()
     rows = []
     for path in LOGS.values():
         if path.exists():
@@ -467,7 +459,6 @@ def cmd_status(_args):
         else:
             rows.append((str(path), ui.style("missing", RED)))
     ui.panel("Log files", rows)
-    sys.exit(0 if ok else 1)
 
 
 def main():
