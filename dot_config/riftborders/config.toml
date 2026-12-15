@@ -1,0 +1,11 @@
+# riftborders (https://github.com/acsandmann/riftborders)
+# `riftborders reload` after editing.
+enabled = true
+width = 2
+color = "#74c7ec"
+corner_radius = "auto"
+order = "below"   # border sits behind the window; placement is ignored
+hidpi = true
+ax_focus = false
+suppress_maximized = false
+exclude_apps = []

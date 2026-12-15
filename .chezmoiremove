@@ -10,6 +10,7 @@
 .config/wezterm
 .config/omniwm
 .config/sketchybar/items/omniwm.lua
+.config/borders/bordersrc
 .aria2
 .aider.conf.yml
 .bin/compile-display-profile-fixer

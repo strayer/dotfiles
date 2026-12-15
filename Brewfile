@@ -164,10 +164,6 @@ if OS.mac?
   # mas (Mac App Store CLI)
   brew "mas"
 
-  # felixkratz tools (window borders)
-  tap "felixkratz/formulae"
-  brew "felixkratz/formulae/borders", trusted: true
-
   # personal tap
   tap "strayer/tap"
   # patched sketchybar for the macOS 27 topmost fix (FelixKratz/SketchyBar#852);
@@ -181,6 +177,7 @@ if OS.mac?
   # rift (BSP tiling window manager)
   tap "acsandmann/tap"
   brew "acsandmann/tap/rift", trusted: true
+  brew "acsandmann/tap/riftborders", trusted: true
 
   # sbx (Docker Sandboxes, agent sandbox launcher; arm64 macOS 14+ only)
   tap "docker/tap", trusted: { cask: "sbx" }
