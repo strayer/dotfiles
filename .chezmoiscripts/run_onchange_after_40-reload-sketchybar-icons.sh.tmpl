@@ -1,0 +1,11 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Reload after changes to the icon mappings or the Homebrew font.
+# upstream {{ include "dot_config/sketchybar/lib/3rdparty/icon_map.lua" | sha256sum }}
+# local {{ include "dot_config/sketchybar/lib/icons.lua" | sha256sum }}
+{{- $font := joinPath .chezmoi.homeDir "Library/Fonts/sketchybar-app-font.ttf" }}
+# font {{ if stat $font }}{{ include $font | sha256sum }}{{ else }}missing{{ end }}
+if pgrep -x -u "$(id -u)" sketchybar >/dev/null; then
+  exec sketchybar --reload
+fi
+{{ end -}}
