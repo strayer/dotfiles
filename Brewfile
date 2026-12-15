@@ -17,6 +17,7 @@ tap "strayer/tap"
 brew "strayer/tap/claude-code-statusline", trusted: true  # Claude Code statusline + subagent panel rows
 
 # linters, formatters, LSPs
+brew "actionlint"
 brew "ansible-lint"
 brew "basedpyright"
 brew "bash-language-server"
