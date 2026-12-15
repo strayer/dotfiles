@@ -54,7 +54,7 @@
 
 set -euo pipefail
 
-COMPONENTS="display-refresh-fixer display-profile-fixer clipboard-image-fixer sketchybar-network-watcher sketchybar-tailscale-watch rift-log-rotate ssh-agent-multiplexer mlx-audio voice-queue"
+COMPONENTS="display-refresh-fixer display-profile-fixer clipboard-image-fixer sketchybar-network-watcher sketchybar-tailscale-watch rift-log-rotate macintosh-saver-watchdog ssh-agent-multiplexer mlx-audio voice-queue"
 
 BIN="$HOME/.bin"
 AGENTS_DIR="$HOME/Library/LaunchAgents"
@@ -609,6 +609,46 @@ PLIST
 }
 
 rift_log_rotate_uninstall() { rm -rf "$HOME/.cache/rift-log-rotate"; }
+
+# ---------------------------------------------------------------------------
+# macintosh-saver-watchdog
+# Restarts Apple's "Macintosh" screen saver when its renderer is stuck on a
+# green screen; reacts to loginwindow's screen saver notifications.
+# ---------------------------------------------------------------------------
+
+macintosh_saver_watchdog_desc() { echo "restarts the Macintosh screen saver when it is stuck on green"; }
+macintosh_saver_watchdog_frameworks() { echo "Foundation CoreGraphics"; }
+macintosh_saver_watchdog_label() { echo "earth.gru.macintosh-saver-watchdog"; }
+
+macintosh_saver_watchdog_info_plist() {
+  cat <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>earth.gru.macintosh-saver-watchdog</string>
+    <key>CFBundleName</key>
+    <string>Macintosh Saver Watchdog</string>
+    <key>CFBundleExecutable</key>
+    <string>macintosh-saver-watchdog</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSUIElement</key>
+    <true/>
+</dict>
+</plist>
+PLIST
+}
+
+macintosh_saver_watchdog_plist() {
+  daemon_plist "earth.gru.macintosh-saver-watchdog" "$LOGS_DIR/macintosh-saver-watchdog.log" \
+    "$BIN/macintosh-saver-watchdog.app/Contents/MacOS/macintosh-saver-watchdog"
+}
 
 # ---------------------------------------------------------------------------
 # ssh-agent-multiplexer (https://github.com/everpeace/ssh-agent-multiplexer)

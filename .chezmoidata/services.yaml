@@ -20,3 +20,4 @@ services:
       - sketchybar-network-watcher
       - sketchybar-tailscale-watch
       - rift-log-rotate
+      - macintosh-saver-watchdog

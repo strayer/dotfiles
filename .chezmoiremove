@@ -30,3 +30,4 @@
 .bin/dark-mode-notify
 .bin/install-dark-mode-notify.sh
 Library/LaunchAgents/earth.gru.dark-mode-notify.plist
+.bin/macintosh-saver-watchdog
