@@ -93,5 +93,14 @@ local function sync_notch_height()
 end
 
 local notch_handler = sbar.add("item", "notch_height_handler", { drawing = false, updates = true })
-notch_handler:subscribe({ "display_change", "system_woke" }, sync_notch_height)
+-- SketchyBar fires display_change as soon as the resolution changes, but rift
+-- debounces display changes (at least 200 ms, over a second in the worst case)
+-- and reports the old frame until then. Sync again after it has settled.
+local RESYNC_DELAYS = { 0.5, 1.5, 3 }
+notch_handler:subscribe({ "display_change", "system_woke" }, function()
+  sync_notch_height()
+  for _, delay in ipairs(RESYNC_DELAYS) do
+    sbar.delay(delay, sync_notch_height)
+  end
+end)
 sync_notch_height()

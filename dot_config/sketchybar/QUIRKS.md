@@ -104,6 +104,12 @@ and `~/dev-explore/SbarLua`.
   current pill height). Externals keep `bar_height = 38` + global
   `top = 38`. When notch spacing looks off, compare rift's `frame.origin.y`
   with SketchyBar's display `frame.y` FIRST.
+- **Race on mode switches:** SketchyBar fires `display_change` right away,
+  while rift debounces display changes (100 ms quiet time, then 100 ms
+  samples until two match) and answers `query displays` with the old frame
+  until then. A single sync therefore keeps the previous mode's strip (e.g.
+  43 instead of 37), so `bar.lua` repeats it after 0.5, 1.5 and 3 s. If the
+  strip is stale anyway, `sketchybar --trigger display_change` re-syncs it.
 
 ### Right-position items stack leftward; batched moves anchor-push
 
